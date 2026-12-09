@@ -320,6 +320,24 @@
       "status": "assigned",
       "createdAt": "2026-10-27",
       "id": 1
+    },
+    {
+      "title": "Build a movie search website",
+      "description": "Use to search movies",
+      "clientId": 3,
+      "clientName": "Demo Client",
+      "category": "Web Development",
+      "skills": [
+        "React",
+        "HTML",
+        "CSS"
+      ],
+      "budgetMin": 4000,
+      "budgetMax": 6000,
+      "deadline": "2026-12-19",
+      "status": "open",
+      "createdAt": "2026-12-08",
+      "id": 2
     }
   ],
   "proposals": [
