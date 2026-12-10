@@ -28,7 +28,7 @@ function Navbar() {
         {/* Navigation Links */}
         <div className="nav-links">
           <Link to="/">Home</Link>
-          <Link to="/projects">Explore Projects</Link>
+          {!isClient && <Link to="/projects">Explore Projects</Link>}
 
           {/* Guest Links */}
           {!currentUser && (

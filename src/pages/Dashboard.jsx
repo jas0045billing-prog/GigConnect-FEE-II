@@ -54,8 +54,11 @@ function Dashboard() {
     loadDashboardData();
   }, [currentUser]);
 
-  // If user is a SELLER (Requirement 12)
-  if (currentUser?.role === "seller") {
+  const isFreelancer =
+    currentUser?.role === "freelancer" || currentUser?.role === "seller";
+
+  // If user is a FREELANCER (Requirement 12)
+  if (isFreelancer) {
     const myOrders = orders.filter(
       (o) =>
         Number(o.sellerId) === Number(currentUser?.id) ||
@@ -74,9 +77,9 @@ function Dashboard() {
       <div className="page dashboard">
         <div className="section-heading" style={{ marginBottom: "20px" }}>
           <div>
-            <h1>Seller Dashboard</h1>
+            <h1>Freelancer Dashboard</h1>
             <p className="welcome">
-              Welcome back, <strong>{currentUser.name}</strong> 👋 (Freelance Seller)
+              Welcome back, <strong>{currentUser.name}</strong> 👋 (Freelancer Account)
             </p>
           </div>
 
@@ -176,9 +179,9 @@ function Dashboard() {
     <div className="page dashboard">
       <div className="section-heading" style={{ marginBottom: "20px" }}>
         <div>
-          <h1>Buyer Dashboard</h1>
+          <h1>Client Dashboard</h1>
           <p className="welcome">
-            Welcome back, <strong>{currentUser?.name || "Client"}</strong> 👋 (Buyer Account)
+            Welcome back, <strong>{currentUser?.name || "Client"}</strong> 👋 (Client Account)
           </p>
         </div>
 

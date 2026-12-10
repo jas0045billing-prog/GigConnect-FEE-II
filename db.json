@@ -338,6 +338,45 @@
       "status": "open",
       "createdAt": "2026-12-08",
       "id": 2
+    },
+    {
+      "title": "Build a Responsive E-Commerce Website",
+      "description": "tracker , online payment method",
+      "clientId": 1796835552557,
+      "clientName": "Jaspreet Kaur",
+      "category": "Web Development",
+      "skills": [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "React.js",
+        "Responsive Web Design"
+      ],
+      "budgetMin": 4900,
+      "budgetMax": 6000,
+      "deadline": "2026-12-19",
+      "status": "assigned",
+      "createdAt": "2026-12-09",
+      "id": 3
+    },
+    {
+      "title": "Build a music search website",
+      "description": "Make a interactive music search website better than spotify which doesn't have a premium",
+      "clientId": 1796835552557,
+      "clientName": "Jaspreet Kaur",
+      "category": "Music & Audio",
+      "skills": [
+        "React",
+        "Javascript",
+        "HTML",
+        "CSS"
+      ],
+      "budgetMin": 2500,
+      "budgetMax": 5000,
+      "deadline": "2026-12-16",
+      "status": "open",
+      "createdAt": "2026-12-09",
+      "id": 4
     }
   ],
   "proposals": [
@@ -351,6 +390,28 @@
       "status": "accepted",
       "createdAt": "2026-10-27T19:34:19.609Z",
       "id": 1
+    },
+    {
+      "projectId": 3,
+      "freelancerId": 1796835789409,
+      "freelancerName": "Mathely",
+      "proposedPrice": 5500,
+      "deliveryDays": 8,
+      "coverLetter": "abcdabcdabcdabcdabcd",
+      "status": "accepted",
+      "createdAt": "2026-12-09T17:05:01.389Z",
+      "id": 2
+    },
+    {
+      "projectId": 4,
+      "freelancerId": 1796836091385,
+      "freelancerName": "Ishu Shukla",
+      "proposedPrice": 4000,
+      "deliveryDays": 3,
+      "coverLetter": "abcdabcdabcdabcdabcdabcdabcdabcd",
+      "status": "pending",
+      "createdAt": "2026-12-09T17:13:11.857Z",
+      "id": 3
     }
   ],
   "assignments": []
