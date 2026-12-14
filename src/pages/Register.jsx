@@ -1,12 +1,20 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import {
+  getSafeRedirectPath,
+  validateEmail,
+  validatePassword,
+} from "../utils/validation";
 
 function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("client");
+  const [nameError, setNameError] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const [error, setError] = useState(null);
 
   const { register } = useAuth();
@@ -14,12 +22,41 @@ function Register() {
   const location = useLocation();
   const redirectTo = location.state?.redirectTo;
 
+  const handleNameChange = (e) => {
+    const value = e.target.value;
+    setName(value);
+    setNameError(value.trim() ? "" : "Please enter your full name.");
+    if (error) setError(null);
+  };
+
+  const handleEmailChange = (e) => {
+    const value = e.target.value;
+    setEmail(value);
+    setEmailError(validateEmail(value));
+    if (error) setError(null);
+  };
+
+  const handlePasswordChange = (e) => {
+    const value = e.target.value;
+    setPassword(value);
+    setPasswordError(validatePassword(value, { trim: true }));
+    if (error) setError(null);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     setError(null);
 
-    if (!name.trim() || !email.trim() || !password.trim()) {
-      setError("Please fill in all required fields.");
+    const nextNameError = name.trim() ? "" : "Please enter your full name.";
+    const nextEmailError = validateEmail(email);
+    const nextPasswordError = validatePassword(password, { trim: true });
+
+    setNameError(nextNameError);
+    setEmailError(nextEmailError);
+    setPasswordError(nextPasswordError);
+
+    if (nextNameError || nextEmailError || nextPasswordError) {
+      setError(nextNameError || nextEmailError || nextPasswordError);
       return;
     }
 
@@ -39,7 +76,9 @@ function Register() {
         );
 
         if (redirectTo) {
-          navigate(redirectTo, { replace: true });
+          navigate(getSafeRedirectPath(role, redirectTo, "/"), {
+            replace: true,
+          });
         } else if (role === "freelancer") {
           navigate("/dashboard");
         } else {
@@ -71,33 +110,75 @@ function Register() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <label>Full Name *</label>
           <input
             type="text"
             placeholder="e.g. Jaspreet Kaur"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={handleNameChange}
+            aria-invalid={Boolean(nameError)}
             required
           />
+          {nameError && (
+            <p
+              role="alert"
+              style={{
+                color: "#ef4444",
+                fontSize: "13px",
+                marginTop: "6px",
+                marginBottom: "0",
+              }}
+            >
+              {nameError}
+            </p>
+          )}
 
           <label>Email Address *</label>
           <input
             type="email"
             placeholder="e.g. jaspreet@example.com"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={handleEmailChange}
+            aria-invalid={Boolean(emailError)}
             required
           />
+          {emailError && (
+            <p
+              role="alert"
+              style={{
+                color: "#ef4444",
+                fontSize: "13px",
+                marginTop: "6px",
+                marginBottom: "0",
+              }}
+            >
+              {emailError}
+            </p>
+          )}
 
           <label>Password *</label>
           <input
             type="password"
             placeholder="Choose a password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={handlePasswordChange}
+            aria-invalid={Boolean(passwordError)}
             required
           />
+          {passwordError && (
+            <p
+              role="alert"
+              style={{
+                color: "#ef4444",
+                fontSize: "13px",
+                marginTop: "6px",
+                marginBottom: "0",
+              }}
+            >
+              {passwordError}
+            </p>
+          )}
 
           <label style={{ marginTop: "20px" }}>
             I want to join as: *

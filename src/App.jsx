@@ -8,6 +8,7 @@ import Footer from "./components/Footer";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import Home from "./pages/Home";
+import Explore from "./pages/Explore";
 import GigDetails from "./pages/GigDetails";
 import SellerProfile from "./pages/SellerProfile";
 
@@ -85,7 +86,7 @@ function App() {
                   path="/home"
                   element={<Navigate to="/" replace />}
                 />
-                <Route path="/explore" element={<Navigate to="/projects" replace />} />
+                <Route path="/explore" element={<Explore />} />
                 <Route path="/gig/:id" element={<GigDetails />} />
                 <Route path="/seller/:id" element={<SellerProfile />} />
 

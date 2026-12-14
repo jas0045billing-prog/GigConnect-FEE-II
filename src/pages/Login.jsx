@@ -1,10 +1,17 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import {
+  getSafeRedirectPath,
+  validateEmail,
+  validatePassword,
+} from "../utils/validation";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const [error, setError] = useState("");
 
   const { login, quickLogin } = useAuth();
@@ -14,12 +21,31 @@ function Login() {
   const flashMessage = location.state?.message;
   const redirectTo = location.state?.redirectTo || "/";
 
+  const handleEmailChange = (e) => {
+    const value = e.target.value;
+    setEmail(value);
+    setEmailError(validateEmail(value));
+    if (error) setError("");
+  };
+
+  const handlePasswordChange = (e) => {
+    const value = e.target.value;
+    setPassword(value);
+    setPasswordError(validatePassword(value));
+    if (error) setError("");
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     setError("");
 
-    if (!email.trim() || !password.trim()) {
-      setError("Please fill in both email and password.");
+    const nextEmailError = validateEmail(email);
+    const nextPasswordError = validatePassword(password);
+    setEmailError(nextEmailError);
+    setPasswordError(nextPasswordError);
+
+    if (nextEmailError || nextPasswordError) {
+      setError(nextEmailError || nextPasswordError);
       return;
     }
 
@@ -28,7 +54,9 @@ function Login() {
 
       if (result && result.success) {
         alert(`Welcome back, ${result.user.name}!`);
-        navigate(redirectTo, { replace: true });
+        navigate(getSafeRedirectPath(result.user.role, redirectTo, "/"), {
+          replace: true,
+        });
       } else {
         setError(result?.message || "Invalid email or password.");
       }
@@ -55,7 +83,9 @@ function Login() {
           };
 
     quickLogin(user);
-    navigate(redirectTo, { replace: true });
+    navigate(getSafeRedirectPath(user.role, redirectTo, "/"), {
+      replace: true,
+    });
   };
 
   return (
@@ -120,16 +150,30 @@ function Login() {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ marginTop: "20px" }}>
+        <form onSubmit={handleSubmit} noValidate style={{ marginTop: "20px" }}>
           <label>Email Address</label>
 
           <input
             type="email"
             placeholder="Enter your email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={handleEmailChange}
+            aria-invalid={Boolean(emailError)}
             required
           />
+          {emailError && (
+            <p
+              role="alert"
+              style={{
+                color: "#ef4444",
+                fontSize: "13px",
+                marginTop: "6px",
+                marginBottom: "0",
+              }}
+            >
+              {emailError}
+            </p>
+          )}
 
           <label>Password</label>
 
@@ -137,9 +181,23 @@ function Login() {
             type="password"
             placeholder="Enter password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={handlePasswordChange}
+            aria-invalid={Boolean(passwordError)}
             required
           />
+          {passwordError && (
+            <p
+              role="alert"
+              style={{
+                color: "#ef4444",
+                fontSize: "13px",
+                marginTop: "6px",
+                marginBottom: "0",
+              }}
+            >
+              {passwordError}
+            </p>
+          )}
 
           <button type="submit" id="login-submit-btn">
             Login to Account

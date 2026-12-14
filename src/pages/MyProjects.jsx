@@ -327,7 +327,12 @@ function MyProjects() {
         const projectRes = await fetch(`${API}/projects/${project.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "assigned" }),
+          body: JSON.stringify({
+            status: "assigned",
+            assignedFreelancerId: proposal.freelancerId,
+            assignedFreelancerName: proposal.freelancerName,
+            acceptedProposalId: proposal.id,
+          }),
         });
 
         if (!projectRes.ok) {
@@ -349,6 +354,36 @@ function MyProjects() {
       }
 
       if (isAccept) {
+        const existingAssignmentsRes = await fetch(
+          `${API}/assignments?projectId=${encodeURIComponent(project.id)}`
+        );
+
+        if (existingAssignmentsRes.ok) {
+          const existingAssignments = await existingAssignmentsRes.json();
+
+          if (existingAssignments.length === 0) {
+            const assignmentRes = await fetch(`${API}/assignments`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                projectId: project.id,
+                proposalId: proposal.id,
+                clientId: project.clientId,
+                freelancerId: proposal.freelancerId,
+                freelancerName: proposal.freelancerName,
+                proposedPrice: Number(proposal.proposedPrice || 0),
+                deliveryDays: Number(proposal.deliveryDays || 0),
+                status: "assigned",
+                createdAt: new Date().toISOString(),
+              }),
+            });
+
+            if (!assignmentRes.ok) {
+              throw new Error("Proposal accepted, but assignment record could not be saved.");
+            }
+          }
+        }
+
         const otherPending = proposals.filter(
           (item) =>
             String(item.projectId) === String(project.id) &&
