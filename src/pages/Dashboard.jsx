@@ -1,20 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
-
-// ============================================================================
-// VIVA EXPLANATION: Dynamic Role-Based Dashboard Calculations
-// 1. Data Aggregation: Rather than static numbers, metrics are computed directly
-//    from live REST API data (/gigs) and localStorage order records.
-// 2. Seller Calculations:
-//    - Total Gigs: Gigs where gig.sellerId === currentUser.id
-//    - Total Orders: Orders where order.sellerId === currentUser.id
-//    - Pending Orders: Status === "Pending"
-//    - Completed Orders: Status === "Completed"
-//    - Earnings: Sum of prices of Completed orders.
-// 3. Buyer Calculations:
-//    - Total Orders, Pending Orders, Completed Orders, Cancelled Orders.
-// ============================================================================
+import ChatBox from "../components/ChatBox";
 
 function Dashboard() {
   const { currentUser } = useAuth();
@@ -23,6 +10,7 @@ function Dashboard() {
   const [projects, setProjects] = useState([]);
   const [proposals, setProposals] = useState([]);
   const [assignments, setAssignments] = useState([]);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const [loading, setLoading] = useState(Boolean(currentUser));
 
   useEffect(() => {
@@ -109,7 +97,10 @@ function Dashboard() {
             </p>
           </div>
 
-          <div style={{ display: "flex", gap: "10px" }}>
+          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+            <Link to="/messages" className="view-all-btn" style={{ textDecoration: "none" }}>
+              💬 Messages{unreadMessages > 0 ? ` (${unreadMessages})` : ""}
+            </Link>
             <Link to="/manage-orders" className="view-all-btn" style={{ textDecoration: "none" }}>
               Manage Orders ({myOrders.length})
             </Link>
@@ -184,6 +175,20 @@ function Dashboard() {
               </div>
             ))
           )}
+        </section>
+
+        <section className="my-gigs" style={{ marginTop: "28px" }}>
+          <div className="section-heading" style={{ marginBottom: "16px" }}>
+            <h2>
+              Messages & Project Chat
+              {unreadMessages > 0 ? ` (${unreadMessages} unread)` : ""}
+            </h2>
+            <Link to="/messages" className="view-all-btn" style={{ textDecoration: "none" }}>
+              Open Full Chat →
+            </Link>
+          </div>
+
+          <ChatBox embedded onUnreadChange={setUnreadMessages} />
         </section>
       </div>
     );
@@ -310,9 +315,14 @@ function Dashboard() {
           </p>
         </div>
 
-        <Link to="/explore" className="view-all-btn" style={{ textDecoration: "none" }}>
-          Find Talent →
-        </Link>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          <Link to="/messages" className="view-all-btn" style={{ textDecoration: "none" }}>
+            💬 Messages{unreadMessages > 0 ? ` (${unreadMessages})` : ""}
+          </Link>
+          <Link to="/explore" className="view-all-btn" style={{ textDecoration: "none" }}>
+            Find Talent →
+          </Link>
+        </div>
       </div>
 
       {/* Dynamic Statistics for Buyer (Requirement 13) */}
@@ -382,6 +392,20 @@ function Dashboard() {
             </div>
           ))
         )}
+      </section>
+
+      <section className="my-gigs" style={{ marginTop: "28px" }}>
+        <div className="section-heading" style={{ marginBottom: "16px" }}>
+          <h2>
+            Messages & Project Chat
+            {unreadMessages > 0 ? ` (${unreadMessages} unread)` : ""}
+          </h2>
+          <Link to="/messages" className="view-all-btn" style={{ textDecoration: "none" }}>
+            Open Full Chat →
+          </Link>
+        </div>
+
+        <ChatBox embedded onUnreadChange={setUnreadMessages} />
       </section>
     </div>
   );

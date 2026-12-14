@@ -241,12 +241,22 @@ function MyProposals() {
                 </p>
 
                 {project && (
-                  <Link
-                    to={`/projects/${project.id}`}
-                    className="project-action"
-                  >
-                    View Project →
-                  </Link>
+                  <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                    <Link
+                      to={`/projects/${project.id}`}
+                      className="project-action"
+                    >
+                      View Project →
+                    </Link>
+                    <Link
+                      to={`/messages?projectId=${encodeURIComponent(
+                        project.id
+                      )}&freelancerId=${encodeURIComponent(currentUser.id)}`}
+                      className="project-action"
+                    >
+                      💬 Message Client
+                    </Link>
+                  </div>
                 )}
               </article>
             );

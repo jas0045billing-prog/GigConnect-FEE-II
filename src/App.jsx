@@ -17,6 +17,7 @@ import Register from "./pages/Register";
 
 import Orders from "./pages/Orders";
 import Dashboard from "./pages/Dashboard";
+import Messages from "./pages/Messages";
 import CreateGig from "./pages/CreateGig";
 import MyProjects from "./pages/MyProjects";
 import ManageOrders from "./pages/ManageOrders";
@@ -44,7 +45,7 @@ function App() {
   path="/projects"
   element={
     <ProtectedRoute
-      requiredRole="seller"
+      requiredRole="freelancer"
       customGuestMessage="Please log in as a freelancer to explore projects."
       deniedMessage="Only freelancer accounts can access project opportunities."
     >
@@ -58,7 +59,7 @@ function App() {
   path="/projects/:id"
   element={
     <ProtectedRoute
-      requiredRole="seller"
+      requiredRole="freelancer"
       customGuestMessage="Please log in as a freelancer to view project details."
       deniedMessage="Only freelancer accounts can submit proposals."
     >
@@ -72,7 +73,7 @@ function App() {
   path="/my-proposals"
   element={
     <ProtectedRoute
-      requiredRole="seller"
+      requiredRole="freelancer"
       customGuestMessage="Please log in as a freelancer to view your proposals."
       deniedMessage="Only freelancer accounts can view their proposals."
     >
@@ -99,9 +100,9 @@ function App() {
                   path="/orders"
                   element={
                     <ProtectedRoute
-                      requiredRole="buyer"
+                      requiredRole="client"
                       customGuestMessage="Please log in to view your orders."
-                      deniedMessage="This section is for buyers."
+                      deniedMessage="This section is for clients."
                     >
                       <Orders />
                     </ProtectedRoute>
@@ -141,9 +142,9 @@ function App() {
                   path="/manage-orders"
                   element={
                     <ProtectedRoute
-                      requiredRole="seller"
-                      customGuestMessage="Please log in as a seller to manage orders."
-                      deniedMessage="Only sellers can access Manage Orders."
+                      requiredRole="freelancer"
+                      customGuestMessage="Please log in as a Freelancer to manage orders."
+                      deniedMessage="Only Freelancers can access Manage Orders."
                     >
                       <ManageOrders />
                     </ProtectedRoute>
@@ -158,6 +159,18 @@ function App() {
                       customGuestMessage="Please log in to access your dashboard."
                     >
                       <Dashboard />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Common Protected Route: Messages */}
+                <Route
+                  path="/messages"
+                  element={
+                    <ProtectedRoute
+                      customGuestMessage="Please log in to access your messages."
+                    >
+                      <Messages />
                     </ProtectedRoute>
                   }
                 />

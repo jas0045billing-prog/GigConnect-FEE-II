@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import "./MyProjects.css";
 
@@ -6,6 +7,7 @@ const API = "http://localhost:5000";
 
 function MyProjects() {
   const { currentUser } = useAuth();
+  const location = useLocation();
 
   const [projects, setProjects] = useState([]);
   const [proposals, setProposals] = useState([]);
@@ -93,6 +95,15 @@ function MyProjects() {
     cancelled = true;
   };
 }, [currentUser]);
+
+  useEffect(() => {
+    if (loading || !location.hash) return;
+    const targetId = location.hash.slice(1);
+    const element = document.getElementById(targetId);
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [loading, location.hash, projects.length]);
 
 
   function startEditing(project) {
@@ -499,7 +510,11 @@ function MyProjects() {
               String(editingProject) === String(project.id);
 
             return (
-              <article className="project-card" key={project.id}>
+              <article
+                className="project-card"
+                id={`project-${project.id}`}
+                key={project.id}
+              >
                 <div className="project-card-top">
                   <div className="project-heading">
                     <span className="project-category">
@@ -852,6 +867,20 @@ function MyProjects() {
                                 This project is no longer open for proposals.
                               </p>
                             )}
+
+                            <div className="proposal-actions">
+                              <Link
+                                to={`/messages?projectId=${encodeURIComponent(
+                                  project.id
+                                )}&freelancerId=${encodeURIComponent(
+                                  proposal.freelancerId
+                                )}`}
+                                className="proposal-btn proposal-btn-accept"
+                                style={{ textDecoration: "none" }}
+                              >
+                                💬 Message Freelancer
+                              </Link>
+                            </div>
                           </article>
                         );
                       })}

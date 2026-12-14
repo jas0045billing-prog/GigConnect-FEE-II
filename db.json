@@ -185,6 +185,7 @@
       "name": "Aman Singh",
       "email": "aman@example.com",
       "role": "seller",
+      "avatar": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' rx='40' fill='%2316a34a'/><circle cx='40' cy='30' r='14' fill='%23ffffff' fill-opacity='0.92'/><path d='M16 70c2-14 12-22 24-22s22 8 24 22' fill='%23ffffff' fill-opacity='0.92'/></svg>",
       "title": "Full Stack Web Developer",
       "skills": [
         "React",
@@ -202,6 +203,7 @@
       "name": "Simran Kaur",
       "email": "simran@example.com",
       "role": "seller",
+      "avatar": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' rx='40' fill='%230ea5e9'/><circle cx='40' cy='30' r='14' fill='%23ffffff' fill-opacity='0.92'/><path d='M16 70c2-14 12-22 24-22s22 8 24 22' fill='%23ffffff' fill-opacity='0.92'/></svg>",
       "title": "Brand & Logo Designer",
       "skills": [
         "Logo Design",
@@ -217,6 +219,7 @@
       "name": "Jaspreet",
       "email": "jaspreet@example.com",
       "role": "buyer",
+      "avatar": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' rx='40' fill='%236366f1'/><circle cx='40' cy='30' r='14' fill='%23ffffff' fill-opacity='0.92'/><path d='M16 70c2-14 12-22 24-22s22 8 24 22' fill='%23ffffff' fill-opacity='0.92'/></svg>",
       "title": "Product Manager",
       "skills": [],
       "completedProjects": 0,
@@ -228,6 +231,7 @@
       "name": "Arjun Mehta",
       "email": "arjun@example.com",
       "role": "seller",
+      "avatar": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' rx='40' fill='%23f59e0b'/><circle cx='40' cy='30' r='14' fill='%23ffffff' fill-opacity='0.92'/><path d='M16 70c2-14 12-22 24-22s22 8 24 22' fill='%23ffffff' fill-opacity='0.92'/></svg>",
       "title": "Professional Video Editor",
       "skills": [
         "Video Editing",
@@ -243,6 +247,7 @@
       "name": "Karan Malhotra",
       "email": "karan@example.com",
       "role": "seller",
+      "avatar": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' rx='40' fill='%2310b981'/><circle cx='40' cy='30' r='14' fill='%23ffffff' fill-opacity='0.92'/><path d='M16 70c2-14 12-22 24-22s22 8 24 22' fill='%23ffffff' fill-opacity='0.92'/></svg>",
       "title": "SEO Content Writer",
       "skills": [
         "SEO",
@@ -258,6 +263,7 @@
       "name": "Neha Verma",
       "email": "neha@example.com",
       "role": "seller",
+      "avatar": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' rx='40' fill='%23ec4899'/><circle cx='40' cy='30' r='14' fill='%23ffffff' fill-opacity='0.92'/><path d='M16 70c2-14 12-22 24-22s22 8 24 22' fill='%23ffffff' fill-opacity='0.92'/></svg>",
       "title": "Digital Marketing Specialist",
       "skills": [
         "SEO",
@@ -273,6 +279,7 @@
       "name": "Rishi Saxena",
       "email": "rishi@example.com",
       "role": "seller",
+      "avatar": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' rx='40' fill='%238b5cf6'/><circle cx='40' cy='30' r='14' fill='%23ffffff' fill-opacity='0.92'/><path d='M16 70c2-14 12-22 24-22s22 8 24 22' fill='%23ffffff' fill-opacity='0.92'/></svg>",
       "title": "Music Producer",
       "skills": [
         "Audio Production",
@@ -288,6 +295,7 @@
       "name": "Mehak Arora",
       "email": "mehak@example.com",
       "role": "seller",
+      "avatar": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' rx='40' fill='%2314b8a6'/><circle cx='40' cy='30' r='14' fill='%23ffffff' fill-opacity='0.92'/><path d='M16 70c2-14 12-22 24-22s22 8 24 22' fill='%23ffffff' fill-opacity='0.92'/></svg>",
       "title": "UI/UX Designer",
       "skills": [
         "Figma",
@@ -434,5 +442,74 @@
       "id": 3
     }
   ],
-  "assignments": []
+  "assignments": [],
+  "conversations": [
+    {
+      "id": 1,
+      "projectId": 1,
+      "proposalId": 1,
+      "projectTitle": "Build a Responsive E-Commerce Website",
+      "clientId": 3,
+      "clientName": "Demo Buyer",
+      "freelancerId": 1,
+      "freelancerName": "Demo Seller",
+      "lastMessage": "byee",
+      "lastMessageAt": "2026-12-14T09:28:18.639Z",
+      "createdAt": "2026-12-14T08:56:53.477Z"
+    }
+  ],
+  "messages": [
+    {
+      "id": 1,
+      "conversationId": 1,
+      "projectId": 1,
+      "senderId": 3,
+      "senderName": "Demo Client",
+      "senderRole": "client",
+      "receiverId": 1,
+      "content": "Hiii",
+      "createdAt": "2026-12-14T08:57:35.576Z",
+      "read": true,
+      "readAt": "2026-12-14T08:57:46.058Z"
+    },
+    {
+      "id": 2,
+      "conversationId": 1,
+      "projectId": 1,
+      "senderId": 1,
+      "senderName": "Demo Freelancer",
+      "senderRole": "freelancer",
+      "receiverId": 3,
+      "content": "hello",
+      "createdAt": "2026-12-14T08:57:50.448Z",
+      "read": true,
+      "readAt": "2026-12-14T08:58:07.713Z"
+    },
+    {
+      "id": 3,
+      "conversationId": 1,
+      "projectId": 1,
+      "senderId": 1,
+      "senderName": "Demo Freelancer",
+      "senderRole": "freelancer",
+      "receiverId": 3,
+      "content": "i want to take about the project actually",
+      "createdAt": "2026-12-14T08:58:43.771Z",
+      "read": true,
+      "readAt": "2026-12-14T09:28:04.725Z"
+    },
+    {
+      "id": 4,
+      "conversationId": 1,
+      "projectId": 1,
+      "senderId": 3,
+      "senderName": "Demo Client",
+      "senderRole": "client",
+      "receiverId": 1,
+      "content": "byee",
+      "createdAt": "2026-12-14T09:28:18.639Z",
+      "read": false,
+      "readAt": null
+    }
+  ]
 }

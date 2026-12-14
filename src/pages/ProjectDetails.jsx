@@ -280,7 +280,19 @@ function ProjectDetails() {
             <p>Proposed price: ₹{existingProposal.proposedPrice}</p>
             <p>Delivery: {existingProposal.deliveryDays} days</p>
             <p>Status: {existingProposal.status}</p>
-            <Link to="/my-proposals">Track your proposals →</Link>
+            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginTop: "10px" }}>
+              <Link to="/my-proposals" className="project-action">
+                Track your proposals →
+              </Link>
+              <Link
+                to={`/messages?projectId=${encodeURIComponent(
+                  project.id
+                )}&freelancerId=${encodeURIComponent(currentUser.id)}`}
+                className="project-action"
+              >
+                💬 Message Client
+              </Link>
+            </div>
           </div>
         )}
 

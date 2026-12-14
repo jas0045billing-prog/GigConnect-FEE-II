@@ -11,7 +11,6 @@ export function validateEmail(email) {
   if (!EMAIL_REGEX.test(trimmed)) {
     return "Please enter a valid email address.";
   }
-
   return "";
 }
 

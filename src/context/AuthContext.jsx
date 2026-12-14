@@ -1,5 +1,11 @@
 import { useState, useEffect } from "react";
 import { AuthContext } from "./authContext";
+import {
+  API_BASE,
+  buildAvatarDataUri,
+  emitUnreadCount,
+  notifyUserOffline,
+} from "../utils/chatApi";
 
 const DEMO_PASSWORD = "Demo@123";
 
@@ -230,18 +236,37 @@ export function AuthProvider({ children }) {
         };
       }
 
+      const newUserId = Date.now();
+      const newUserName = name.trim();
+      const normalizedUserRole = normalizeRole(role);
       const newUser = {
-        id: Date.now(),
-        name: name.trim(),
+        id: newUserId,
+        name: newUserName,
         email: normalizedEmail,
         password,
-        role: normalizeRole(role),
+        role: normalizedUserRole,
+        avatar: buildAvatarDataUri(newUserName, newUserId),
       };
 
       localStorage.setItem(
         "users",
         JSON.stringify([...users, newUser])
       );
+
+      // Persist public profile to db.json so avatars & names resolve across sessions
+      fetch(`${API_BASE}/users`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: newUser.id,
+          name: newUser.name,
+          email: newUser.email,
+          role: newUser.role,
+          avatar: newUser.avatar,
+        }),
+      }).catch(() => {
+        // Non-blocking sync
+      });
 
       updateCurrentUser(newUser);
 
@@ -260,6 +285,10 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    if (currentUser) {
+      notifyUserOffline(currentUser);
+    }
+    emitUnreadCount(0);
     updateCurrentUser(null);
   };
 

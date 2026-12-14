@@ -202,6 +202,27 @@ a {
   color: var(--navbar-link-hover);
 }
 
+.nav-messages-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-unread-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: var(--primary);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .nav-links .login-btn {
   background-color: var(--login-btn-bg);
   color: var(--login-btn-text);
