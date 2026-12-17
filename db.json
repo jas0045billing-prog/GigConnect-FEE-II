@@ -508,8 +508,8 @@
       "receiverId": 1,
       "content": "byee",
       "createdAt": "2026-12-14T09:28:18.639Z",
-      "read": false,
-      "readAt": null
+      "read": true,
+      "readAt": "2026-12-15T04:25:16.159Z"
     }
   ]
 }
