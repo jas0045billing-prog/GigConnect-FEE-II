@@ -1241,6 +1241,165 @@ app.post("/api/client/projects", requireClient, async (req, res) => {
 });
 
 // ==========================================
+// FREELANCER: GET PROJECT DETAILS
+// ==========================================
+
+app.get("/api/projects/:id", (req, res) => {
+  const projectId = req.params.id;
+
+  const sql = `
+    SELECT
+      p.project_id AS id,
+      p.title,
+      p.description,
+      p.requirements,
+      p.status,
+      p.budget_min AS budgetMin,
+      p.budget_max AS budgetMax,
+      DATE_FORMAT(p.deadline, '%Y-%m-%d') AS deadline,
+      u.name AS clientName,
+      cat.name AS category,
+      GROUP_CONCAT(DISTINCT s.skill_name) AS skillNames
+    FROM projects p
+    JOIN users u
+      ON p.client_id = u.user_id
+    JOIN categories cat
+      ON p.category_id = cat.category_id
+    LEFT JOIN project_skills ps
+      ON p.project_id = ps.project_id
+    LEFT JOIN skills s
+      ON ps.skill_id = s.skill_id
+    WHERE p.project_id = ?
+    GROUP BY p.project_id
+  `;
+
+  db.query(sql, [projectId], (err, rows) => {
+    if (err) {
+      console.log("PROJECT DETAILS ERROR:", err.message);
+      return res.status(500).json({ error: err.message });
+    }
+
+    if (rows.length === 0) {
+      return res.status(404).json({ error: "Project not found." });
+    }
+
+    const project = rows[0];
+
+    res.json({
+      ...project,
+      skills: project.skillNames ? project.skillNames.split(",") : [],
+    });
+  });
+});
+
+// ==========================================
+// FREELANCER: SUBMIT PROJECT PROPOSAL
+// ==========================================
+
+app.post("/api/freelancer/proposals", async (req, res) => {
+  const freelancerId = Number(req.headers["x-user-id"]);
+  const { projectId, proposedPrice, deliveryDays, coverLetter } = req.body;
+
+  if (!freelancerId) {
+    return res.status(401).json({ error: "Freelancer ID is required." });
+  }
+
+  if (
+    !projectId ||
+    !Number.isFinite(Number(proposedPrice)) ||
+    Number(proposedPrice) <= 0 ||
+    !Number.isInteger(Number(deliveryDays)) ||
+    Number(deliveryDays) < 1 ||
+    !coverLetter?.trim() ||
+    coverLetter.trim().length < 20
+  ) {
+    return res.status(400).json({
+      error: "Please provide valid proposal details.",
+    });
+  }
+
+  try {
+    const [users] = await db.promise().query(
+      "SELECT user_id FROM users WHERE user_id = ? AND role = 'freelancer'",
+      [freelancerId]
+    );
+
+    if (users.length === 0) {
+      return res.status(403).json({
+        error: "Only freelancers can submit proposals.",
+      });
+    }
+
+    const [projects] = await db.promise().query(
+      `SELECT project_id, status, budget_min, budget_max
+       FROM projects
+       WHERE project_id = ?`,
+      [projectId]
+    );
+
+    if (projects.length === 0) {
+      return res.status(404).json({ error: "Project not found." });
+    }
+
+    const project = projects[0];
+
+    if (project.status !== "open") {
+      return res.status(400).json({
+        error: "This project is no longer accepting proposals.",
+      });
+    }
+
+    if (
+      Number(proposedPrice) < Number(project.budget_min) ||
+      Number(proposedPrice) > Number(project.budget_max)
+    ) {
+      return res.status(400).json({
+        error: "Proposed price must be within the project budget.",
+      });
+    }
+
+    const [existing] = await db.promise().query(
+      `SELECT proposal_id
+       FROM proposals
+       WHERE project_id = ? AND freelancer_id = ?`,
+      [projectId, freelancerId]
+    );
+
+    if (existing.length > 0) {
+      return res.status(409).json({
+        error: "You have already submitted a proposal for this project.",
+      });
+    }
+
+    const [result] = await db.promise().query(
+      `INSERT INTO proposals
+        (project_id, freelancer_id, proposed_price, delivery_days,
+         cover_letter, status)
+       VALUES (?, ?, ?, ?, ?, 'pending')`,
+      [
+        projectId,
+        freelancerId,
+        Number(proposedPrice),
+        Number(deliveryDays),
+        coverLetter.trim(),
+      ]
+    );
+
+    res.status(201).json({
+      id: result.insertId,
+      projectId: Number(projectId),
+      freelancerId,
+      proposedPrice: Number(proposedPrice),
+      deliveryDays: Number(deliveryDays),
+      coverLetter: coverLetter.trim(),
+      status: "pending",
+    });
+  } catch (err) {
+    console.log("SUBMIT PROPOSAL ERROR:", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+// ==========================================
 // START SERVER
 // ==========================================
 

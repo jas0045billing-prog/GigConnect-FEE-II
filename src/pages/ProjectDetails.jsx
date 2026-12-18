@@ -30,42 +30,48 @@ function ProjectDetails() {
         setLoading(true);
         setError("");
 
-        const projectResponse = await fetch(`${API}/projects/${id}`);
-        if (!projectResponse.ok) {
-          throw new Error("Project not found.");
-        }
-
+        const projectResponse = await fetch(`${API}/api/projects/${id}`);
         const projectData = await projectResponse.json();
 
-        let proposalData = [];
-        if (currentUser?.role === "seller" || currentUser?.role === "freelancer") {
+        if (!projectResponse.ok) {
+          throw new Error(projectData.error || "Project not found.");
+        }
+
+        let myProposal = null;
+
+        if (currentUser?.role === "freelancer") {
           const proposalResponse = await fetch(
-            `${API}/proposals?projectId=${encodeURIComponent(id)}`
+            `${API}/api/proposals?freelancerId=${encodeURIComponent(
+              currentUser.id
+            )}`
           );
 
+          const proposalData = await proposalResponse.json();
+
           if (!proposalResponse.ok) {
-            throw new Error("Could not check your existing proposal.");
+            throw new Error(
+              proposalData.error || "Could not check your existing proposal."
+            );
           }
 
-          proposalData = await proposalResponse.json();
+          myProposal = proposalData.find(
+            (proposal) =>
+              String(proposal.projectId) === String(id)
+          );
         }
 
         if (cancelled) return;
 
         setProject(projectData);
-
-        const myProposal = proposalData.find(
-          (proposal) =>
-            String(proposal.freelancerId) === String(currentUser?.id)
-        );
-
         setExistingProposal(myProposal || null);
       } catch (err) {
         if (!cancelled) {
           setError(err.message || "Unable to load project.");
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
@@ -98,7 +104,7 @@ function ProjectDetails() {
       return;
     }
 
-    if (currentUser.role !== "seller" && currentUser.role !== "freelancer") {
+    if (currentUser.role !== "freelancer") {
       setError("Only freelancer accounts can submit proposals.");
       return;
     }
@@ -142,33 +148,34 @@ function ProjectDetails() {
       return;
     }
 
-    const proposal = {
-      projectId: project.id,
-      freelancerId: currentUser.id,
-      freelancerName: currentUser.name,
-      proposedPrice,
-      deliveryDays,
-      coverLetter: form.coverLetter.trim(),
-      status: "pending",
-      createdAt: new Date().toISOString(),
-    };
-
     try {
       setSubmitting(true);
 
-      const response = await fetch(`${API}/proposals`, {
+      const response = await fetch(`${API}/api/freelancer/proposals`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(proposal),
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": String(currentUser.id),
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          proposedPrice,
+          deliveryDays,
+          coverLetter: form.coverLetter.trim(),
+        }),
       });
 
+      const savedProposal = await response.json();
+
       if (!response.ok) {
-        throw new Error("The proposal could not be submitted.");
+        throw new Error(
+          savedProposal.error || "The proposal could not be submitted."
+        );
       }
 
-      const savedProposal = await response.json();
       setExistingProposal(savedProposal);
       setSuccess("Proposal submitted successfully!");
+
       setForm({
         proposedPrice: "",
         deliveryDays: "",
@@ -182,7 +189,11 @@ function ProjectDetails() {
   }
 
   if (loading) {
-    return <main className="page"><p>Loading project details...</p></main>;
+    return (
+      <main className="page">
+        <p>Loading project details...</p>
+      </main>
+    );
   }
 
   if (error && !project) {
@@ -220,7 +231,9 @@ function ProjectDetails() {
 
         <div className="project-skills">
           {(project.skills || []).map((item) => (
-            <span className="skill-chip" key={item}>{item}</span>
+            <span className="skill-chip" key={item}>
+              {item}
+            </span>
           ))}
         </div>
 
@@ -229,6 +242,7 @@ function ProjectDetails() {
             <strong>Client</strong>
             <span>{project.clientName || "Client"}</span>
           </p>
+
           <p>
             <strong>Budget range</strong>
             <span>
@@ -236,6 +250,7 @@ function ProjectDetails() {
               {Number(project.budgetMax).toLocaleString()}
             </span>
           </p>
+
           <p>
             <strong>Deadline</strong>
             <span>{project.deadline || "Not specified"}</span>
@@ -249,7 +264,7 @@ function ProjectDetails() {
           </section>
         )}
 
-        {project.status !== "open" && (
+        {!isOpen && (
           <div className="alert-banner warning">
             This project is no longer accepting proposals.
           </div>
@@ -270,7 +285,7 @@ function ProjectDetails() {
           </p>
         )}
 
-        {(currentUser?.role === "client" || currentUser?.role === "buyer")&& (
+        {currentUser?.role === "client" && (
           <p>Client accounts cannot submit freelancer proposals.</p>
         )}
 
@@ -280,10 +295,19 @@ function ProjectDetails() {
             <p>Proposed price: ₹{existingProposal.proposedPrice}</p>
             <p>Delivery: {existingProposal.deliveryDays} days</p>
             <p>Status: {existingProposal.status}</p>
-            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginTop: "10px" }}>
+
+            <div
+              style={{
+                display: "flex",
+                gap: "12px",
+                flexWrap: "wrap",
+                marginTop: "10px",
+              }}
+            >
               <Link to="/my-proposals" className="project-action">
                 Track your proposals →
               </Link>
+
               <Link
                 to={`/messages?projectId=${encodeURIComponent(
                   project.id
@@ -296,58 +320,73 @@ function ProjectDetails() {
           </div>
         )}
 
-        {(currentUser?.role === "seller" || currentUser?.role === "freelancer")&& isOpen && !existingProposal && (
-          <section className="proposal-form-section">
-            <h2>Submit Your Proposal</h2>
-            <p>Offer a price and timeline that you can realistically deliver.</p>
+        {currentUser?.role === "freelancer" &&
+          isOpen &&
+          !existingProposal && (
+            <section className="proposal-form-section">
+              <h2>Submit Your Proposal</h2>
+              <p>
+                Offer a price and timeline that you can realistically deliver.
+              </p>
 
-            {error && <p className="form-error" role="alert">{error}</p>}
-            {success && <p className="alert-banner success" role="status">{success}</p>}
+              {error && (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              )}
 
-            <form className="proposal-form" onSubmit={handleSubmit}>
-              <label htmlFor="proposedPrice">Your price (₹) *</label>
-              <input
-                id="proposedPrice"
-                name="proposedPrice"
-                type="number"
-                min={project.budgetMin}
-                max={project.budgetMax}
-                required
-                value={form.proposedPrice}
-                onChange={updateField}
-              />
+              {success && (
+                <p className="alert-banner success" role="status">
+                  {success}
+                </p>
+              )}
 
-              <label htmlFor="deliveryDays">Delivery time (days) *</label>
-              <input
-                id="deliveryDays"
-                name="deliveryDays"
-                type="number"
-                min="1"
-                max="365"
-                required
-                value={form.deliveryDays}
-                onChange={updateField}
-              />
+              <form className="proposal-form" onSubmit={handleSubmit}>
+                <label htmlFor="proposedPrice">Your price (₹) *</label>
+                <input
+                  id="proposedPrice"
+                  name="proposedPrice"
+                  type="number"
+                  min={project.budgetMin}
+                  max={project.budgetMax}
+                  required
+                  value={form.proposedPrice}
+                  onChange={updateField}
+                />
 
-              <label htmlFor="coverLetter">Your proposal *</label>
-              <textarea
-                id="coverLetter"
-                name="coverLetter"
-                rows="5"
-                minLength="20"
-                maxLength="2000"
-                required
-                value={form.coverLetter}
-                onChange={updateField}
-                placeholder="Explain your experience, approach, and deliverables..."
-              />
+                <label htmlFor="deliveryDays">
+                  Delivery time (days) *
+                </label>
+                <input
+                  id="deliveryDays"
+                  name="deliveryDays"
+                  type="number"
+                  min="1"
+                  max="365"
+                  required
+                  value={form.deliveryDays}
+                  onChange={updateField}
+                />
 
-              <button type="submit" disabled={submitting}>
-                {submitting ? "Submitting..." : "Submit Proposal"}
-              </button>
-            </form>
-          </section>
-        )}
+                <label htmlFor="coverLetter">Your proposal *</label>
+                <textarea
+                  id="coverLetter"
+                  name="coverLetter"
+                  rows="5"
+                  minLength="20"
+                  maxLength="2000"
+                  required
+                  value={form.coverLetter}
+                  onChange={updateField}
+                  placeholder="Explain your experience, approach, and deliverables..."
+                />
+
+                <button type="submit" disabled={submitting}>
+                  {submitting ? "Submitting..." : "Submit Proposal"}
+                </button>
+              </form>
+            </section>
+          )}
       </article>
     </main>
   );
