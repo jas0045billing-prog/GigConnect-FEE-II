@@ -1,25 +1,28 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import initialGigs from "../data/gigs";
 import GigCard from "../components/GigCard";
 
 function Home() {
   const [search, setSearch] = useState("");
-  const [popularGigs, setPopularGigs] = useState(initialGigs);
+  const [popularGigs, setPopularGigs] = useState([]);
   const navigate = useNavigate();
 
-  // Fetch latest popular gigs from the REST API
+  // Fetch latest popular gigs from MySQL through REST API
   useEffect(() => {
-    fetch("http://localhost:5000/gigs")
-      .then((res) => res.json())
+    fetch("http://localhost:5000/api/gigs")
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error("Failed to fetch gigs");
+        }
+        return res.json();
+      })
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           setPopularGigs(data);
         }
       })
       .catch((err) => {
-        // Silently fall back to initial gigs if API is offline
-        console.log("Using local gigs for Home display:", err.message);
+        console.log("Unable to fetch gigs:", err.message);
       });
   }, []);
 
@@ -62,14 +65,10 @@ function Home() {
 
   return (
     <div className="home">
-
       {/* Hero Section */}
       <section className="hero">
         <div className="hero-content">
-
-          <div className="hero-badge">
-            🚀 Connect with Top Talent
-          </div>
+          <div className="hero-badge">🚀 Connect with Top Talent</div>
 
           <h1>
             Find the perfect freelancer
@@ -77,7 +76,8 @@ function Home() {
           </h1>
 
           <p>
-            Connect with skilled freelancers and bring your ideas to life with seamless order tracking and verified reviews.
+            Connect with skilled freelancers and bring your ideas to life with
+            seamless order tracking and verified reviews.
           </p>
 
           {/* Search Form */}
@@ -89,36 +89,24 @@ function Home() {
               onChange={(e) => setSearch(e.target.value)}
             />
 
-            <button type="submit">
-              🔍 Search
-            </button>
+            <button type="submit">🔍 Search</button>
           </form>
 
           <div className="popular-searches">
             <span>Popular:</span>
 
-            <button
-              type="button"
-              onClick={() => setSearch("React website")}
-            >
+            <button type="button" onClick={() => setSearch("React website")}>
               React Website
             </button>
 
-            <button
-              type="button"
-              onClick={() => setSearch("Logo design")}
-            >
+            <button type="button" onClick={() => setSearch("Logo design")}>
               Logo Design
             </button>
 
-            <button
-              type="button"
-              onClick={() => setSearch("Video editing")}
-            >
+            <button type="button" onClick={() => setSearch("Video editing")}>
               Video Editing
             </button>
           </div>
-
         </div>
       </section>
 
@@ -127,24 +115,23 @@ function Home() {
         <div className="intro-header">
           <p className="section-label">WHY GIGCONNECT?</p>
 
-          <h2>
-            A Complete Freelance Marketplace Platform
-          </h2>
+          <h2>A Complete Freelance Marketplace Platform</h2>
 
           <p>
-            Designed for seamless collaboration between ambitious clients and skilled freelancers.
+            Designed for seamless collaboration between ambitious clients and
+            skilled freelancers.
           </p>
         </div>
 
         <div className="intro-grid">
-
           <div className="intro-card">
             <div className="intro-icon">⭐</div>
 
             <h3>Verified Freelancers</h3>
 
             <p>
-              Browse vetted professionals across web development, creative design, and digital marketing.
+              Browse vetted professionals across web development, creative
+              design, and digital marketing.
             </p>
           </div>
 
@@ -154,7 +141,8 @@ function Home() {
             <h3>Transparent Orders</h3>
 
             <p>
-              Real-time order lifecycle tracking from Pending, In Progress, to Completed or Cancelled.
+              Real-time order lifecycle tracking from Pending, In Progress, to
+              Completed or Cancelled.
             </p>
           </div>
 
@@ -164,29 +152,24 @@ function Home() {
             <h3>Direct REST API</h3>
 
             <p>
-              Powered by standard RESTful architecture ready for enterprise MySQL and Node.js deployment.
+              Powered by standard RESTful architecture ready for enterprise
+              MySQL and Node.js deployment.
             </p>
           </div>
-
         </div>
       </section>
 
       {/* Categories */}
       <section className="categories">
         <div className="section-heading">
-
           <div>
             <p className="section-label">EXPLORE</p>
             <h2>Popular Categories</h2>
           </div>
 
-          <button
-            className="view-all-btn"
-            onClick={() => navigate("/explore")}
-          >
+          <button className="view-all-btn" onClick={() => navigate("/explore")}>
             View all →
           </button>
-
         </div>
 
         <div className="category-grid">
@@ -196,19 +179,13 @@ function Home() {
               key={category.name}
               onClick={() => handleCategoryClick(category.name)}
             >
-
-              <div className="category-icon">
-                {category.icon}
-              </div>
+              <div className="category-icon">{category.icon}</div>
 
               <h3>{category.name}</h3>
 
               <p>{category.description}</p>
 
-              <span className="category-arrow">
-                →
-              </span>
-
+              <span className="category-arrow">→</span>
             </div>
           ))}
         </div>
@@ -217,57 +194,39 @@ function Home() {
       {/* Popular Gigs */}
       <section className="popular-gigs">
         <div className="section-heading">
-
           <div>
             <p className="section-label">TOP SERVICES</p>
             <h2>Popular Gigs</h2>
           </div>
 
-          <button
-            className="view-all-btn"
-            onClick={() => navigate("/explore")}
-          >
+          <button className="view-all-btn" onClick={() => navigate("/explore")}>
             Explore gigs →
           </button>
-
         </div>
 
         <div className="gig-grid">
           {popularGigs.slice(0, 6).map((gig) => (
-            <GigCard
-              key={gig.id}
-              gig={gig}
-            />
+            <GigCard key={gig.gig_id} gig={gig} />
           ))}
+
+          {popularGigs.length === 0 && <p>No gigs available right now.</p>}
         </div>
       </section>
 
       {/* Call to action */}
       <section className="cta-section">
         <div>
+          <p className="section-label">FOR FREELANCERS</p>
 
-          <p className="section-label">
-            FOR FREELANCERS
-          </p>
+          <h2>Turn your skills into opportunities.</h2>
 
-          <h2>
-            Turn your skills into opportunities.
-          </h2>
-
-          <p>
-            Create your gig and start connecting with clients today.
-          </p>
-
+          <p>Create your gig and start connecting with clients today.</p>
         </div>
 
-        <button
-          className="cta-btn"
-          onClick={() => navigate("/create-gig")}
-        >
+        <button className="cta-btn" onClick={() => navigate("/create-gig")}>
           Start Selling →
         </button>
       </section>
-
     </div>
   );
 }
