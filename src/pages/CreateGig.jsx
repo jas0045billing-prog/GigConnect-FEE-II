@@ -1,5 +1,8 @@
+
 import { useState } from "react";
 import { useAuth } from "../context/useAuth";
+
+const API = "http://localhost:5000";
 
 function CreateGig() {
   const { currentUser } = useAuth();
@@ -15,7 +18,15 @@ function CreateGig() {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  const today = new Date().toLocaleDateString("en-CA");
+  const getLocalDate = () => {
+    const date = new Date();
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
+  const today = getLocalDate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -25,6 +36,11 @@ function CreateGig() {
 
     if (!currentUser) {
       setErrorMessage("Please log in before posting a project.");
+      return;
+    }
+
+    if (currentUser.role !== "client") {
+      setErrorMessage("Only client accounts can post projects.");
       return;
     }
 
@@ -58,11 +74,9 @@ function CreateGig() {
       return;
     }
 
-    const newProject = {
+    const projectData = {
       title: title.trim(),
       description: description.trim(),
-      clientId: Number(currentUser.id),
-      clientName: currentUser.name,
       category,
       skills: skills
         .split(",")
@@ -71,29 +85,26 @@ function CreateGig() {
       budgetMin: Number(budgetMin),
       budgetMax: Number(budgetMax),
       deadline,
-      status: "open",
-      createdAt: new Date().toISOString().slice(0, 10),
     };
 
     try {
       setIsSubmitting(true);
 
-      const response = await fetch(
-        "http://localhost:5000/projects",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(newProject),
-        }
-      );
+      const response = await fetch(`${API}/api/client/projects`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": String(currentUser.id),
+          "x-user-role": currentUser.role,
+        },
+        body: JSON.stringify(projectData),
+      });
+
+      const result = await response.json();
 
       if (!response.ok) {
-        throw new Error("Could not save the project.");
+        throw new Error(result.message || "Could not save the project.");
       }
-
-      await response.json();
 
       setSuccessMessage("Your project was posted successfully!");
 
@@ -106,9 +117,8 @@ function CreateGig() {
       setDeadline("");
     } catch (error) {
       console.error("Error posting project:", error);
-
       setErrorMessage(
-        "Could not post your project. Please check that JSON Server is running on port 5000."
+        error.message || "Could not post your project. Please try again."
       );
     } finally {
       setIsSubmitting(false);
@@ -162,7 +172,7 @@ function CreateGig() {
             color: "#166534",
           }}
         >
-          ✅ {successMessage}
+          {successMessage}
         </div>
       )}
 
@@ -219,9 +229,7 @@ function CreateGig() {
           }}
         />
 
-        <label htmlFor="project-skills">
-          Required Skills *
-        </label>
+        <label htmlFor="project-skills">Required Skills *</label>
 
         <input
           id="project-skills"

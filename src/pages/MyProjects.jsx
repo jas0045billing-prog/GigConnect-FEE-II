@@ -19,92 +19,96 @@ function MyProjects() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
+  function getHeaders() {
+    return {
+      "Content-Type": "application/json",
+      "x-user-id": String(currentUser.id),
+      "x-user-role": String(currentUser.role || ""),
+    };
+  }
+
+  async function getError(response, fallback) {
+    try {
+      const data = await response.json();
+      return data.error || fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
   async function fetchData() {
+    if (!currentUser) return;
+
+    const headers = getHeaders();
+
     const [projectRes, proposalRes] = await Promise.all([
-      fetch(`${API}/projects`),
-      fetch(`${API}/proposals`),
+      fetch(`${API}/api/client/projects`, { headers }),
+      fetch(`${API}/api/client/proposals`, { headers }),
     ]);
 
-    if (!projectRes.ok || !proposalRes.ok) {
-      throw new Error("Unable to load your projects.");
+    if (!projectRes.ok) {
+      throw new Error(
+        await getError(projectRes, "Unable to load your projects."),
+      );
     }
 
-    const allProjects = await projectRes.json();
-    const allProposals = await proposalRes.json();
+    if (!proposalRes.ok) {
+      throw new Error(await getError(proposalRes, "Unable to load proposals."));
+    }
 
-    setProjects(
-      allProjects.filter(
-        (project) =>
-          String(project.clientId) === String(currentUser?.id)
-      )
-    );
+    const [allProjects, allProposals] = await Promise.all([
+      projectRes.json(),
+      proposalRes.json(),
+    ]);
 
+    setProjects(allProjects);
     setProposals(allProposals);
   }
 
-  
   useEffect(() => {
-  if (!currentUser) {
-    return;
-  }
-
-  let cancelled = false;
-
-  async function load() {
-    try {
-      setError("");
-
-      const [projectRes, proposalRes] = await Promise.all([
-        fetch(`${API}/projects`),
-        fetch(`${API}/proposals`),
-      ]);
-
-      if (!projectRes.ok || !proposalRes.ok) {
-        throw new Error("Unable to load your projects.");
-      }
-
-      const allProjects = await projectRes.json();
-      const allProposals = await proposalRes.json();
-
-      if (cancelled) return;
-
-      setProjects(
-        allProjects.filter(
-          (project) =>
-            String(project.clientId) === String(currentUser.id)
-        )
-      );
-      setProposals(allProposals);
-    } catch (err) {
-      if (cancelled) return;
-
-      console.error(err);
-      setError(
-        "Could not load projects. Make sure JSON Server is running on port 5000."
-      );
-    } finally {
-      if (!cancelled) {
-        setLoading(false);
-      }
-    }
+    if (!currentUser) {
+      setLoading(false);
+      return;
     }
 
-  load();
+    let cancelled = false;
 
-  return () => {
-    cancelled = true;
-  };
-}, [currentUser]);
+    async function load() {
+      try {
+        setError("");
+        await fetchData();
+      } catch (err) {
+        if (cancelled) return;
+
+        console.error("MY PROJECTS LOAD ERROR:", err);
+        setError(err.message || "Could not load your projects.");
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.id]);
 
   useEffect(() => {
     if (loading || !location.hash) return;
+
     const targetId = location.hash.slice(1);
     const element = document.getElementById(targetId);
+
     if (element) {
-      element.scrollIntoView({ behavior: "smooth", block: "start" });
+      element.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
     }
   }, [loading, location.hash, projects.length]);
-
 
   function startEditing(project) {
     if ((project.status || "open") !== "open") {
@@ -131,11 +135,6 @@ function MyProjects() {
     event.preventDefault();
 
     if (savingProject) return;
-
-    if (String(project.clientId) !== String(currentUser?.id)) {
-      setError("You cannot edit another client's project.");
-      return;
-    }
 
     if ((project.status || "open") !== "open") {
       setError("Only open projects can be edited.");
@@ -181,9 +180,9 @@ function MyProjects() {
     setMessage("");
 
     try {
-      const response = await fetch(`${API}/projects/${project.id}`, {
+      const response = await fetch(`${API}/api/client/projects/${project.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: getHeaders(),
         body: JSON.stringify({
           title: editForm.title.trim(),
           description: editForm.description.trim(),
@@ -196,14 +195,16 @@ function MyProjects() {
       });
 
       if (!response.ok) {
-        throw new Error("Could not update the project.");
+        throw new Error(
+          await getError(response, "Could not update the project."),
+        );
       }
 
       await fetchData();
       setEditingProject(null);
       setMessage("Project updated successfully.");
     } catch (err) {
-      console.error(err);
+      console.error("UPDATE PROJECT ERROR:", err);
       setError(err.message || "Could not update the project.");
     } finally {
       setSavingProject(false);
@@ -211,31 +212,13 @@ function MyProjects() {
   }
 
   async function handleDeleteProject(project) {
-    if (String(project.clientId) !== String(currentUser?.id)) {
-      setError("You cannot delete another client's project.");
-      return;
-    }
-
     if ((project.status || "open") !== "open") {
       setError("Assigned projects cannot be deleted here.");
       return;
     }
 
-    const hasAcceptedProposal = proposals.some(
-      (proposal) =>
-        String(proposal.projectId) === String(project.id) &&
-        proposal.status === "accepted"
-    );
-
-    if (hasAcceptedProposal) {
-      setError(
-        "This project has an accepted proposal and cannot be deleted."
-      );
-      return;
-    }
-
     const confirmed = window.confirm(
-      `Are you sure you want to delete "${project.title}"? This action cannot be undone.`
+      `Are you sure you want to delete "${project.title}"? This action cannot be undone.`,
     );
 
     if (!confirmed) return;
@@ -245,53 +228,34 @@ function MyProjects() {
     setMessage("");
 
     try {
-      const response = await fetch(`${API}/projects/${project.id}`, {
+      const response = await fetch(`${API}/api/client/projects/${project.id}`, {
         method: "DELETE",
+        headers: getHeaders(),
       });
 
       if (!response.ok) {
-        throw new Error("Could not delete the project.");
+        throw new Error(
+          await getError(response, "Could not delete the project."),
+        );
       }
 
-      // Remove associated proposals from the database as well.
-      const relatedProposals = proposals.filter(
-        (proposal) =>
-          String(proposal.projectId) === String(project.id)
-      );
-
-      const cleanupResults = await Promise.all(
-        relatedProposals.map((proposal) =>
-          fetch(`${API}/proposals/${proposal.id}`, {
-            method: "DELETE",
-          })
-        )
-      );
-
       setProjects((previous) =>
-        previous.filter(
-          (item) => String(item.id) !== String(project.id)
-        )
+        previous.filter((item) => String(item.id) !== String(project.id)),
       );
 
       setProposals((previous) =>
         previous.filter(
-          (item) => String(item.projectId) !== String(project.id)
-        )
+          (item) => String(item.projectId) !== String(project.id),
+        ),
       );
 
       if (String(editingProject) === String(project.id)) {
         setEditingProject(null);
       }
 
-      if (cleanupResults.some((result) => !result.ok)) {
-        setMessage(
-          "Project deleted, but some related proposals could not be removed."
-        );
-      } else {
-        setMessage("Project and its proposals deleted successfully.");
-      }
+      setMessage("Project and its proposals deleted successfully.");
     } catch (err) {
-      console.error(err);
+      console.error("DELETE PROJECT ERROR:", err);
       setError(err.message || "Could not delete the project.");
 
       try {
@@ -307,8 +271,7 @@ function MyProjects() {
   async function handleProposalAction(proposal, project, action) {
     if (busyId !== null) return;
 
-    const isAccept = action === "accepted";
-    const actionLabel = isAccept ? "accept" : "reject";
+    const actionLabel = action === "accepted" ? "accept" : "reject";
 
     if (
       proposal.status !== "pending" ||
@@ -318,13 +281,8 @@ function MyProjects() {
       return;
     }
 
-    if (String(project.clientId) !== String(currentUser?.id)) {
-      setError("You cannot manage proposals for another client's project.");
-      return;
-    }
-
     const confirmed = window.confirm(
-      `Are you sure you want to ${actionLabel} ${proposal.freelancerName}'s proposal?`
+      `Are you sure you want to ${actionLabel} ${proposal.freelancerName}'s proposal?`,
     );
 
     if (!confirmed) return;
@@ -334,100 +292,30 @@ function MyProjects() {
     setMessage("");
 
     try {
-      if (isAccept) {
-        const projectRes = await fetch(`${API}/projects/${project.id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            status: "assigned",
-            assignedFreelancerId: proposal.freelancerId,
-            assignedFreelancerName: proposal.freelancerName,
-            acceptedProposalId: proposal.id,
-          }),
-        });
-
-        if (!projectRes.ok) {
-          throw new Error("Could not update the project.");
-        }
-      }
-
-      const proposalRes = await fetch(
-        `${API}/proposals/${proposal.id}`,
+      const response = await fetch(
+        `${API}/api/client/proposals/${proposal.id}`,
         {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: getHeaders(),
           body: JSON.stringify({ status: action }),
-        }
+        },
       );
 
-      if (!proposalRes.ok) {
-        throw new Error("Could not update this proposal.");
-      }
-
-      if (isAccept) {
-        const existingAssignmentsRes = await fetch(
-          `${API}/assignments?projectId=${encodeURIComponent(project.id)}`
+      if (!response.ok) {
+        throw new Error(
+          await getError(response, "Could not update this proposal."),
         );
-
-        if (existingAssignmentsRes.ok) {
-          const existingAssignments = await existingAssignmentsRes.json();
-
-          if (existingAssignments.length === 0) {
-            const assignmentRes = await fetch(`${API}/assignments`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                projectId: project.id,
-                proposalId: proposal.id,
-                clientId: project.clientId,
-                freelancerId: proposal.freelancerId,
-                freelancerName: proposal.freelancerName,
-                proposedPrice: Number(proposal.proposedPrice || 0),
-                deliveryDays: Number(proposal.deliveryDays || 0),
-                status: "assigned",
-                createdAt: new Date().toISOString(),
-              }),
-            });
-
-            if (!assignmentRes.ok) {
-              throw new Error("Proposal accepted, but assignment record could not be saved.");
-            }
-          }
-        }
-
-        const otherPending = proposals.filter(
-          (item) =>
-            String(item.projectId) === String(project.id) &&
-            String(item.id) !== String(proposal.id) &&
-            (item.status || "pending") === "pending"
-        );
-
-        const results = await Promise.all(
-          otherPending.map((item) =>
-            fetch(`${API}/proposals/${item.id}`, {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ status: "rejected" }),
-            })
-          )
-        );
-
-        if (results.some((res) => !res.ok)) {
-          throw new Error(
-            "Proposal accepted, but some other proposals could not be updated."
-          );
-        }
       }
 
       await fetchData();
 
       setMessage(
-        isAccept
-          ? "Proposal accepted successfully!"
-          : "Proposal rejected."
+        action === "accepted"
+          ? "Proposal accepted and project assigned successfully!"
+          : "Proposal rejected.",
       );
     } catch (err) {
-      console.error(err);
+      console.error("PROPOSAL ACTION ERROR:", err);
       setError(err.message || "Something went wrong.");
 
       try {
@@ -501,13 +389,11 @@ function MyProjects() {
         <section className="projects-list">
           {projects.map((project) => {
             const projectProposals = proposals.filter(
-              (proposal) =>
-                String(proposal.projectId) === String(project.id)
+              (proposal) => String(proposal.projectId) === String(project.id),
             );
 
             const isOpen = (project.status || "open") === "open";
-            const isEditing =
-              String(editingProject) === String(project.id);
+            const isEditing = String(editingProject) === String(project.id);
 
             return (
               <article
@@ -553,9 +439,7 @@ function MyProjects() {
                           disabled={busyId !== null}
                           onClick={() => handleDeleteProject(project)}
                         >
-                          {busyId === project.id
-                            ? "Deleting..."
-                            : "Delete"}
+                          {busyId === project.id ? "Deleting..." : "Delete"}
                         </button>
                       </>
                     )}
@@ -565,9 +449,7 @@ function MyProjects() {
                 {isEditing && (
                   <form
                     className="project-edit-form"
-                    onSubmit={(event) =>
-                      handleSaveProject(event, project)
-                    }
+                    onSubmit={(event) => handleSaveProject(event, project)}
                   >
                     <h3>Edit project details</h3>
 
@@ -612,15 +494,9 @@ function MyProjects() {
                         }
                         required
                       >
-                        <option value="Web Development">
-                          Web Development
-                        </option>
-                        <option value="Graphic Design">
-                          Graphic Design
-                        </option>
-                        <option value="Content Writing">
-                          Content Writing
-                        </option>
+                        <option value="Web Development">Web Development</option>
+                        <option value="Graphic Design">Graphic Design</option>
+                        <option value="Content Writing">Content Writing</option>
                         <option value="Video Editing">Video Editing</option>
                         <option value="Digital Marketing">
                           Digital Marketing
@@ -719,8 +595,8 @@ function MyProjects() {
                     <span>Budget range</span>
                     <strong>
                       ₹{Number(project.budgetMin || 0).toLocaleString("en-IN")}
-                      {" – "}
-                      ₹{Number(project.budgetMax || 0).toLocaleString("en-IN")}
+                      {" – "}₹
+                      {Number(project.budgetMax || 0).toLocaleString("en-IN")}
                     </strong>
                   </div>
 
@@ -750,9 +626,7 @@ function MyProjects() {
                   <div className="proposal-section-heading">
                     <div>
                       <h3>Freelancer proposals</h3>
-                      <p>
-                        Review offers and decide who should do the work.
-                      </p>
+                      <p>Review offers and decide who should do the work.</p>
                     </div>
 
                     <span className="proposal-count">
@@ -771,10 +645,7 @@ function MyProjects() {
                         const pending = status === "pending";
 
                         return (
-                          <article
-                            className="proposal-card"
-                            key={proposal.id}
-                          >
+                          <article className="proposal-card" key={proposal.id}>
                             <div className="proposal-card-heading">
                               <div className="freelancer-avatar">
                                 {(proposal.freelancerName || "F")
@@ -803,16 +674,14 @@ function MyProjects() {
                                 <strong>
                                   ₹
                                   {Number(
-                                    proposal.proposedPrice || 0
+                                    proposal.proposedPrice || 0,
                                   ).toLocaleString("en-IN")}
                                 </strong>
                               </div>
 
                               <div>
                                 <span>Delivery time</span>
-                                <strong>
-                                  {proposal.deliveryDays} days
-                                </strong>
+                                <strong>{proposal.deliveryDays} days</strong>
                               </div>
                             </div>
 
@@ -834,7 +703,7 @@ function MyProjects() {
                                     handleProposalAction(
                                       proposal,
                                       project,
-                                      "rejected"
+                                      "rejected",
                                     )
                                   }
                                 >
@@ -851,7 +720,7 @@ function MyProjects() {
                                     handleProposalAction(
                                       proposal,
                                       project,
-                                      "accepted"
+                                      "accepted",
                                     )
                                   }
                                 >
@@ -871,14 +740,14 @@ function MyProjects() {
                             <div className="proposal-actions">
                               <Link
                                 to={`/messages?projectId=${encodeURIComponent(
-                                  project.id
+                                  project.id,
                                 )}&freelancerId=${encodeURIComponent(
-                                  proposal.freelancerId
+                                  proposal.freelancerId,
                                 )}`}
                                 className="proposal-btn proposal-btn-accept"
                                 style={{ textDecoration: "none" }}
                               >
-                                💬 Message Freelancer
+                                Message Freelancer
                               </Link>
                             </div>
                           </article>
