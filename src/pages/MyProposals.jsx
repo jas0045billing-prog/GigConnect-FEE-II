@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
@@ -9,109 +8,56 @@ function MyProposals() {
   const { currentUser } = useAuth();
 
   const [proposals, setProposals] = useState([]);
-  const [projects, setProjects] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const loadData = useCallback(async () => {
+    if (!currentUser?.id) {
+      setError("Please log in to view your proposals.");
+      setLoading(false);
+      return;
+    }
+
     try {
+      setLoading(true);
       setError("");
 
-      const [proposalResponse, projectResponse, assignmentResponse] =
-        await Promise.all([
-          fetch(
-            `${API}/proposals?freelancerId=${encodeURIComponent(currentUser.id)}`
-          ),
-          fetch(`${API}/projects`),
-          fetch(
-            `${API}/assignments?freelancerId=${encodeURIComponent(currentUser.id)}`
-          ),
-        ]);
+      const id = encodeURIComponent(currentUser.id);
 
-      if (
-        !proposalResponse.ok ||
-        !projectResponse.ok ||
-        !assignmentResponse.ok
-      ) {
+      const [proposalResponse, assignmentResponse] = await Promise.all([
+        fetch(`${API}/api/proposals?freelancerId=${id}`),
+        fetch(`${API}/api/assignments?freelancerId=${id}`),
+      ]);
+
+      if (!proposalResponse.ok || !assignmentResponse.ok) {
         throw new Error("Unable to load proposal information.");
       }
 
-      const [proposalData, projectData, assignmentData] =
-        await Promise.all([
-          proposalResponse.json(),
-          projectResponse.json(),
-          assignmentResponse.json(),
-        ]);
+      const [proposalData, assignmentData] = await Promise.all([
+        proposalResponse.json(),
+        assignmentResponse.json(),
+      ]);
 
       setProposals(proposalData);
-      setProjects(projectData);
       setAssignments(assignmentData);
     } catch (err) {
       setError(err.message || "Could not load your proposals.");
     } finally {
       setLoading(false);
     }
-  }, [currentUser.id]);
+  }, [currentUser?.id]);
 
   useEffect(() => {
-  let cancelled = false;
-
-  async function fetchData() {
-    try {
-      setError("");
-
-      const [proposalResponse, projectResponse, assignmentResponse] =
-        await Promise.all([
-          fetch(
-            `${API}/proposals?freelancerId=${encodeURIComponent(currentUser.id)}`
-          ),
-          fetch(`${API}/projects`),
-          fetch(
-            `${API}/assignments?freelancerId=${encodeURIComponent(currentUser.id)}`
-          ),
-        ]);
-
-      if (
-        !proposalResponse.ok ||
-        !projectResponse.ok ||
-        !assignmentResponse.ok
-      ) {
-        throw new Error("Unable to load proposal information.");
-      }
-
-      const [proposalData, projectData, assignmentData] =
-        await Promise.all([
-          proposalResponse.json(),
-          projectResponse.json(),
-          assignmentResponse.json(),
-        ]);
-
-      if (!cancelled) {
-        setProposals(proposalData);
-        setProjects(projectData);
-        setAssignments(assignmentData);
-      }
-    } catch (err) {
-      if (!cancelled) {
-        setError(err.message || "Could not load your proposals.");
-      }
-    } finally {
-      if (!cancelled) {
-        setLoading(false);
-      }
-    }
-  }
-
-  fetchData();
-
-  return () => {
-    cancelled = true;
-  };
-}, [currentUser.id]);
+    loadData();
+  }, [loadData]);
 
   if (loading) {
-    return <main className="page"><p>Loading your proposals...</p></main>;
+    return (
+      <main className="page">
+        <p>Loading your proposals...</p>
+      </main>
+    );
   }
 
   if (error) {
@@ -129,7 +75,7 @@ function MyProposals() {
   }
 
   const sortedProposals = [...proposals].sort(
-    (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+    (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
   );
 
   return (
@@ -145,18 +91,21 @@ function MyProposals() {
           <strong>{proposals.length}</strong>
           <span>Total proposals</span>
         </div>
+
         <div>
           <strong>
             {proposals.filter((p) => p.status === "pending").length}
           </strong>
           <span>Pending</span>
         </div>
+
         <div>
           <strong>
             {proposals.filter((p) => p.status === "accepted").length}
           </strong>
           <span>Accepted</span>
         </div>
+
         <div>
           <strong>
             {proposals.filter((p) => p.status === "rejected").length}
@@ -176,58 +125,59 @@ function MyProposals() {
       ) : (
         <div className="project-grid">
           {sortedProposals.map((proposal) => {
-            const project = projects.find(
-              (item) =>
-                String(item.id) === String(proposal.projectId)
-            );
-
             const assignment = assignments.find(
-              (item) =>
-                String(item.proposalId) === String(proposal.id)
+              (item) => String(item.proposalId) === String(proposal.id),
             );
 
             return (
               <article className="project-card" key={proposal.id}>
                 <div className="project-card-top">
-                  <span
-                    className={`proposal-status ${proposal.status}`}
-                  >
+                  <span className={`proposal-status ${proposal.status}`}>
                     {proposal.status}
                   </span>
-                  {project && (
-                    <span className="project-status">
-                      {project.status}
-                    </span>
-                  )}
+
+                  <span className="project-status">
+                    {proposal.projectStatus}
+                  </span>
                 </div>
 
-                <h2>{project?.title || `Project #${proposal.projectId}`}</h2>
+                <h2>
+                  {proposal.projectTitle || `Project #${proposal.projectId}`}
+                </h2>
 
-                {project?.description && (
-                  <p className="project-description">
-                    {project.description}
-                  </p>
-                )}
+                <p className="project-description">
+                  {proposal.projectDescription}
+                </p>
 
                 <div className="project-meta">
                   <p>
+                    <strong>Client</strong>
+                    <span>{proposal.clientName}</span>
+                  </p>
+
+                  <p>
                     <strong>Your price</strong>
                     <span>
-                      ₹{Number(proposal.proposedPrice).toLocaleString()}
+                      ₹{Number(proposal.proposedPrice).toLocaleString("en-IN")}
                     </span>
                   </p>
+
                   <p>
-                    <strong>Your delivery estimate</strong>
+                    <strong>Delivery estimate</strong>
                     <span>{proposal.deliveryDays} days</span>
                   </p>
+
                   <p>
                     <strong>Submitted</strong>
                     <span>
                       {proposal.createdAt
-                        ? new Date(proposal.createdAt).toLocaleDateString()
+                        ? new Date(proposal.createdAt).toLocaleDateString(
+                            "en-IN",
+                          )
                         : "—"}
                     </span>
                   </p>
+
                   {assignment && (
                     <p>
                       <strong>Assignment</strong>
@@ -236,28 +186,7 @@ function MyProposals() {
                   )}
                 </div>
 
-                <p className="proposal-cover-letter">
-                  {proposal.coverLetter}
-                </p>
-
-                {project && (
-                  <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-                    <Link
-                      to={`/projects/${project.id}`}
-                      className="project-action"
-                    >
-                      View Project →
-                    </Link>
-                    <Link
-                      to={`/messages?projectId=${encodeURIComponent(
-                        project.id
-                      )}&freelancerId=${encodeURIComponent(currentUser.id)}`}
-                      className="project-action"
-                    >
-                      💬 Message Client
-                    </Link>
-                  </div>
-                )}
+                <p className="proposal-cover-letter">{proposal.coverLetter}</p>
               </article>
             );
           })}

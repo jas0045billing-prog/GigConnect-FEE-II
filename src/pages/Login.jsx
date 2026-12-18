@@ -41,6 +41,7 @@ function Login() {
 
     const nextEmailError = validateEmail(email);
     const nextPasswordError = validatePassword(password);
+
     setEmailError(nextEmailError);
     setPasswordError(nextPasswordError);
 
@@ -54,6 +55,7 @@ function Login() {
 
       if (result && result.success) {
         alert(`Welcome back, ${result.user.name}!`);
+
         navigate(getSafeRedirectPath(result.user.role, redirectTo, "/"), {
           replace: true,
         });
@@ -66,6 +68,7 @@ function Login() {
     }
   };
 
+  // Demo Freelancer is mapped to MySQL freelancer ID 2.
   const handleQuickDemo = (role) => {
     const user =
       role === "client"
@@ -76,13 +79,14 @@ function Login() {
             role: "client",
           }
         : {
-            id: 1,
-            name: "Demo Freelancer",
+            id: 2,
+            name: "Riya Verma",
             email: "freelancer@demo.com",
             role: "freelancer",
           };
 
     quickLogin(user);
+
     navigate(getSafeRedirectPath(user.role, redirectTo, "/"), {
       replace: true,
     });
@@ -104,10 +108,7 @@ function Login() {
         )}
 
         {error && (
-          <div
-            className="alert-banner danger"
-            style={{ marginBottom: "20px" }}
-          >
+          <div className="alert-banner danger" style={{ marginBottom: "20px" }}>
             ⚠️ {error}
           </div>
         )}
@@ -161,6 +162,7 @@ function Login() {
             aria-invalid={Boolean(emailError)}
             required
           />
+
           {emailError && (
             <p
               role="alert"
@@ -185,6 +187,7 @@ function Login() {
             aria-invalid={Boolean(passwordError)}
             required
           />
+
           {passwordError && (
             <p
               role="alert"

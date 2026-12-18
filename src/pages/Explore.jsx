@@ -31,7 +31,7 @@ function Explore() {
       try {
         setLoading(true);
         // GET request to json-server endpoint
-        const response = await fetch("http://localhost:5000/gigs");
+        const response = await fetch("http://localhost:5000/api/gigs");
 
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
@@ -43,7 +43,7 @@ function Explore() {
         setError(null);
       } catch (err) {
         console.error("Error fetching gigs:", err);
-        setError("Could not connect to json-server API on http://localhost:5000/gigs.");
+        setError("Could not connect to GigConnect backend.");
       } finally {
         setLoading(false);
       }
